@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keep & Cook - AI 스마트 냉장고 매니저</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        // 커스텀 색상(주황색 포인트) 설정
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            500: '#f97316', // 메인 오렌지
+                            600: '#ea580c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Pretendard', sans-serif; background-color: #f8fafc; }
+        .mobile-screen { max-width: 480px; min-height: 100vh; margin: 0 auto; background: #ffffff; box-shadow: 0 0 20px rgba(0,0,0,0.08); }
+        
+        /* 스플래시 화면 애니메이션 */
+        .splash-fade-out { opacity: 0; visibility: hidden; transition: opacity 0.5s ease-out, visibility 0.5s ease-out; }
+        /* 페이드인 애니메이션 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    </style>
+</head>
+<body class="md:p-4 text-slate-800">
+
+    <div class="mobile-screen flex flex-col relative overflow-hidden bg-white">
+        
+        <div id="splashScreen" class="absolute inset-0 bg-white z-[100] flex flex-col items-center justify-center">
+            <div class="flex items-end justify-center text-6xl font-extrabold tracking-tighter mb-4 select-none">
+                <span class="text-[#231f20]">L</span>
+                <div class="flex flex-col items-center justify-center text-brand-500 mx-0.5 -mb-1">
+                    <i class="fa-regular fa-lightbulb text-[42px] mb-1"></i>
+                    <div class="w-3 h-8 bg-brand-500 rounded-sm"></div>
+                </div>
+                <span class="text-[#231f20]">ght</span>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-600 mt-2 tracking-widest animate-pulse">Keep & Cook</h1>
+        </div>
+
+        <div id="loginScreen" class="absolute inset-0 bg-white z-[90] flex flex-col justify-between p-6 hidden">
+            <div class="flex-1 flex flex-col justify-center items-center">
+                <div class="flex items-end justify-center text-4xl font-extrabold tracking-tighter mb-2 select-none">
+                    <span class="text-[#231f20]">L</span>
+                    <div class="flex flex-col items-center justify-center text-brand-500 mx-0.5 -mb-0.5">
+                        <i class="fa-regular fa-lightbulb text-[28px] mb-0.5"></i>
+                        <div class="w-2 h-5 bg-brand-500 rounded-sm"></div>
+                    </div>
+                    <span class="text-[#231f20]">ght</span>
+                </div>
+                <p class="text-sm font-semibold text-brand-500 tracking-wide mb-1">Keep & Cook</p>
+                <h2 class="text-xl font-bold text-slate-800 mb-8 text-center">자취생을 위한 스마트 냉장고</h2>
+
+                <div class="w-full space-y-3.5">
+                    <div>
+                        <input type="email" id="loginEmail" value="jachi@keepandcook.com" placeholder="이메일 주소" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-sm focus:outline-none focus:border-brand-500 focus:bg-white transition">
+                    </div>
+                    <div>
+                        <input type="password" id="loginPassword" value="123456" placeholder="비밀번호" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-sm focus:outline-none focus:border-brand-500 focus:bg-white transition">
+                    </div>
+                    <div class="flex justify-between items-center text-xs text-slate-400 px-1">
+                        <label class="flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" checked class="accent-brand-500"> 자동 로그인
+                        </label>
+                        <a href="#" class="hover:text-brand-500">비밀번호를 잊으셨나요?</a>
+                    </div>
+                </div>
+
+                <button onclick="handleLogin()" class="w-full bg-brand-500 hover:bg-brand-600 text-white py-4 rounded-xl font-bold shadow-md shadow-brand-500/20 transition mt-6 active:scale-[0.99]">
+                    로그인
+                </button>
+            </div>
+
+            <div class="space-y-4 text-center">
+                <div class="flex items-center my-4">
+                    <hr class="flex-1 border-slate-100">
+                    <span class="px-3 text-xs text-slate-400">간편 로그인</span>
+                    <hr class="flex-1 border-slate-100">
+                </div>
+                <div class="flex justify-center gap-3">
+                    <button class="w-12 h-12 rounded-full bg-yellow-100 text-yellow-800 flex items-center justify-center hover:bg-yellow-200 transition"><i class="fa-solid fa-comment"></i></button>
+                    <button class="w-12 h-12 rounded-full bg-slate-100 text-slate-800 flex items-center justify-center hover:bg-slate-200 transition"><i class="fa-brands fa-apple"></i></button>
+                    <button class="w-12 h-12 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center hover:bg-brand-100 transition"><i class="fa-brands fa-google"></i></button>
+                </div>
+                <p class="text-xs text-slate-400 mt-4">계정이 없으신가요? <a href="#" class="text-brand-500 font-bold hover:underline">회원가입</a></p>
+            </div>
+        </div>
+
+        <div id="pushNotification" class="fixed top-4 left-1/2 transform -translate-x-1/2 w-11/12 max-w-[420px] bg-white border border-brand-100 p-4 rounded-2xl shadow-xl z-50 flex items-start gap-3 transition-all duration-300 opacity-0 pointer-events-none -translate-y-10">
+            <div class="bg-brand-50 p-2 rounded-xl text-brand-500">
+                <i class="fa-solid fa-bell-ring fa-bell"></i>
+            </div>
+            <div class="flex-1">
+                <h4 class="text-sm font-bold text-brand-600">Keep & Cook 알림</h4>
+                <p id="notificationText" class="text-xs mt-1 text-slate-600">알림 내용이 여기에 표시됩니다.</p>
+            </div>
+            <button onclick="closeNotification()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <header class="p-4 flex justify-between items-center bg-white sticky top-0 z-10 border-b border-slate-50">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-brand-500 rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                    <i class="fa-solid fa-utensils text-xs"></i>
+                </div>
+                <h1 class="text-lg font-bold text-slate-800">Keep & Cook</h1>
+            </div>
+            <div class="flex gap-3 text-slate-400">
+                <button onclick="triggerNotificationSim()" class="relative p-1 hover:text-brand-500 transition">
+                    <i class="fa-regular fa-bell text-xl"></i>
+                    <span class="absolute top-0.5 right-1 w-2 h-2 bg-brand-500 rounded-full border border-white"></span>
+                </button>
+            </div>
+        </header>
+
+        <main class="flex-1 p-4 pb-24 overflow-y-auto">
+            
+            <section class="mb-8 bg-white border-2 border-brand-50 rounded-2xl p-5 shadow-sm relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-24 h-24 bg-brand-50 rounded-full opacity-50 pointer-events-none"></div>
+                <p class="text-brand-500 text-sm font-semibold tracking-tight">스마트한 자취 라이프 🍳</p>
+                <h2 class="text-2xl font-bold mt-1 text-slate-800" id="welcomeText">비어있음</h2>
+                <div class="mt-5 flex gap-2 text-xs">
+                    <div class="flex-1 bg-slate-50 rounded-xl p-3 text-center border border-slate-100 transition hover:bg-slate-100">
+                        <span class="block text-slate-400 mb-1">임박 재료</span>
+                        <span id="urgentCount" class="font-bold text-brand-500 text-lg">0</span><span class="text-slate-500">개</span>
+                    </div>
+                    <div class="flex-1 bg-slate-50 rounded-xl p-3 text-center border border-slate-100 transition hover:bg-slate-100">
+                        <span class="block text-slate-400 mb-1">총 보관 재료</span>
+                        <span id="totalCount" class="font-bold text-slate-700 text-lg">0</span><span class="text-slate-500">개</span>
+                    </div>
+                </div>
+            </section>
+
+            <div id="tab-fridge" class="tab-content animate-fade-in">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-refrigerator text-brand-500"></i> 나의 냉장고
+                    </h3>
+                    <span class="text-[10px] font-semibold text-brand-500 bg-brand-50 px-2 py-1 rounded-md">유통기한 임박순</span>
+                </div>
+
+                <div id="foodList" class="space-y-3">
+                    </div>
+            </div>
+
+            <div id="tab-recipe" class="tab-content hidden animate-fade-in">
+                <h3 class="text-base font-bold text-slate-800 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles text-brand-500"></i> AI 맞춤 레시피
+                </h3>
+                <p class="text-xs text-slate-500 mb-6 leading-relaxed">냉장고에 있는 재료를 AI가 분석하여, 지금 바로 만들 수 있는 맛있고 간편한 자취생 레시피를 실시간으로 생성해 줍니다.</p>
+                
+                <button onclick="generateRecipeFromAI()" class="w-full bg-brand-500 text-white py-4 rounded-xl font-bold shadow-md shadow-brand-500/30 hover:bg-brand-600 active:scale-[0.98] transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-fire-burner"></i> 진짜 AI 레시피 생성하기
+                </button>
+
+                <div id="recipeResult" class="mt-6 hidden">
+                    </div>
+            </div>
+        </main>
+
+        <div id="scanModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 hidden flex items-end justify-center transition-all">
+            <div class="bg-white w-full max-w-[480px] rounded-t-3xl p-6 space-y-5 shadow-2xl">
+                <div class="flex justify-between items-center pb-2">
+                    <h3 class="text-lg font-bold text-slate-800">식재료 추가하기</h3>
+                    <button onclick="toggleModal(false)" class="text-slate-400 hover:text-brand-500 text-xl transition"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+
+                <div id="cameraSection" class="relative bg-slate-50 rounded-2xl h-40 flex flex-col items-center justify-center border-2 border-dashed border-slate-200 overflow-hidden">
+                    <div id="cameraPlaceholder" class="text-center p-4">
+                        <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-2 shadow-sm text-brand-500 text-xl">
+                            <i class="fa-solid fa-camera"></i>
+                        </div>
+                        <p class="text-xs text-slate-500">영수증이나 포장지의 <br><strong class="text-brand-500">유통기한</strong>을 촬영해 주세요</p>
+                    </div>
+                    <div id="scanLine" class="absolute left-0 right-0 h-[2px] bg-brand-500 shadow-[0_0_10px_#f97316] top-1/2 hidden"></div>
+                    <div id="scanCheckmark" class="hidden text-brand-500 text-4xl animate-bounce"><i class="fa-solid fa-circle-check"></i></div>
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="simulateCameraScan('스팸', '2026-06-05')" class="flex-1 bg-white border border-slate-200 hover:border-brand-300 hover:bg-brand-50 text-xs py-2.5 rounded-xl text-slate-600 font-medium transition">📸 스팸 스캔</button>
+                    <button onclick="simulateCameraScan('계란', '2026-05-23')" class="flex-1 bg-white border border-slate-200 hover:border-brand-300 hover:bg-brand-50 text-xs py-2.5 rounded-xl text-slate-600 font-medium transition">📸 계란 스캔</button>
+                    <button onclick="simulateCameraScan('양파', '2026-06-10')" class="flex-1 bg-white border border-slate-200 hover:border-brand-300 hover:bg-brand-50 text-xs py-2.5 rounded-xl text-slate-600 font-medium transition">📸 양파 스캔</button>
+                </div>
+
+                <div class="space-y-4 pt-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1.5 ml-1">식재료 이름</label>
+                        <input type="text" id="foodName" placeholder="예: 서울우유 1L, 신김치 등" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-brand-500 focus:bg-white transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1.5 ml-1">인식된 유통기한</label>
+                        <input type="date" id="foodExpiry" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-brand-500 focus:bg-white transition">
+                    </div>
+                </div>
+
+                <button onclick="saveFoodItem()" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-4 rounded-xl font-bold transition">
+                    내 냉장고에 저장
+                </button>
+            </div>
+        </div>
+
+        <nav class="absolute bottom-0 left-0 right-0 bg-white border-t border-slate-100 flex justify-around p-2 pb-4 z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.02)]">
+            <button onclick="switchTab('fridge')" id="nav-fridge" class="flex flex-col items-center gap-1 text-brand-500 py-1 flex-1 transition">
+                <i class="fa-solid fa-kitchen-set text-[22px]"></i>
+                <span class="text-[10px] font-bold">냉장고</span>
+            </button>
+            
+            <button onclick="toggleModal(true)" class="flex flex-col items-center -mt-6 bg-brand-500 text-white w-14 h-14 rounded-full justify-center shadow-lg shadow-brand-500/40 hover:bg-brand-600 transition transform active:scale-95 border-4 border-white">
+                <i class="fa-solid fa-plus text-xl"></i>
+            </button>
+
+            <button onclick="switchTab('recipe')" id="nav-recipe" class="flex flex-col items-center gap-1 text-slate-300 hover:text-slate-400 py-1 flex-1 transition">
+                <i class="fa-solid fa-wand-magic-sparkles text-[22px]"></i>
+                <span class="text-[10px] font-bold">레시피</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <script>
+        // --- 1. 앱 기본 초기화 및 화면 세팅 ---
+        window.addEventListener('load', () => {
+            const splash = document.getElementById('splashScreen');
+            const login = document.getElementById('loginScreen');
+            
+            // 2초 스플래시 대기 후 로그인 화면 표시
+            setTimeout(() => {
+                splash.classList.add('splash-fade-out');
+                setTimeout(() => { 
+                    splash.style.display = 'none'; 
+                    login.classList.remove('hidden');
+                    login.classList.add('animate-fade-in');
+                }, 500); 
+            }, 2000);
+        });
+
+        // 로그인 핸들러
+        function handleLogin() {
+            const email = document.getElementById('loginEmail').value;
+            const pass = document.getElementById('loginPassword').value;
+
+            if(!email || !pass) {
+                alert("이메일과 비밀번호를 모두 입력해 주세요.");
+                return;
+            }
+
+            // 가짜 로그인 성공 처리 (화면 제거)
+            const login = document.getElementById('loginScreen');
+            login.classList.add('splash-fade-out');
+            setTimeout(() => {
+                login.style.display = 'none';
+                showNotification("👋 반가워요! Keep & Cook 냉장고 관리를 시작합니다.");
+            }, 500);
+        }
+
+        // 초기 냉장고 목록 데이터 (사진 데이터 제외)
+        let fridgeData = [
+            { id: 1, name: '스팸', expiry: '2026-06-05' },
+            { id: 2, name: '양파', expiry: '2026-06-10' },
+            { id: 3, name: '계란', expiry: '2026-05-23' }
+        ];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            renderFridge();
+        });
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            
+            document.getElementById('nav-fridge').className = tab === 'fridge' ? "flex flex-col items-center gap-1 text-brand-500 py-1 flex-1 transition" : "flex flex-col items-center gap-1 text-slate-300 hover:text-slate-400 py-1 flex-1 transition";
+            document.getElementById('nav-recipe').className = tab === 'recipe' ? "flex flex-col items-center gap-1 text-brand-500 py-1 flex-1 transition" : "flex flex-col items-center gap-1 text-slate-300 hover:text-slate-400 py-1 flex-1 transition";
+        }
+
+        // --- 2. 냉장고 데이터 관리 ---
+        function toggleModal(show) {
+            const modal = document.getElementById('scanModal');
+            if(show) {
+                modal.classList.remove('hidden');
+                document.getElementById('foodName').value = "";
+                document.getElementById('foodExpiry').value = "";
+                document.getElementById('cameraPlaceholder').classList.remove('hidden');
+                document.getElementById('scanLine').classList.add('hidden');
+                document.getElementById('scanCheckmark').classList.add('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        // 이미지 없이 분석 완료 상태만 보여주는 카메라 스캔 모킹
+        function simulateCameraScan(name, date) {
+            const scanLine = document.getElementById('scanLine');
+            const placeholder = document.getElementById('cameraPlaceholder');
+            const checkmark = document.getElementById('scanCheckmark');
+            
+            placeholder.classList.add('hidden');
+            scanLine.classList.remove('hidden');
+            checkmark.classList.add('hidden');
+            
+            setTimeout(() => {
+                scanLine.classList.add('hidden');
+                checkmark.classList.remove('hidden');
+                document.getElementById('foodName').value = name;
+                document.getElementById('foodExpiry').value = date;
+            }, 800);
+        }
+
+        function saveFoodItem() {
+            const name = document.getElementById('foodName').value;
+            const expiry = document.getElementById('foodExpiry').value;
+            
+            if(!name || !expiry) {
+                alert("음식 이름과 유통기한을 입력해주세요.");
+                return;
+            }
+
+            fridgeData.push({
+                id: Date.now(),
+                name: name,
+                expiry: expiry
+            });
+            renderFridge();
+            toggleModal(false);
+
+            const daysLeft = getDaysLeft(expiry);
+            if(daysLeft <= 3) {
+                showNotification(`📢 방금 저장한 [${name}]의 유통기한이 얼마 안 남았어요!`);
+            }
+        }
+
+        function deleteItem(id) {
+            fridgeData = fridgeData.filter(item => item.id !== id);
+            renderFridge();
+        }
+
+        function getDaysLeft(dateStr) {
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const expDate = new Date(dateStr);
+            expDate.setHours(0,0,0,0);
+            return Math.ceil((expDate - today) / (1000 * 60 * 60 * 24));
+        }
+
+        // 음식 사진 없는 미니멀 스타일 리스트로 렌더링
+        function renderFridge() {
+            const container = document.getElementById('foodList');
+            container.innerHTML = "";
+            
+            fridgeData.sort((a, b) => new Date(a.expiry) - new Date(b.expiry));
+            let urgentCount = 0;
+
+            if(fridgeData.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-16 text-slate-300">
+                        <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl">
+                            <i class="fa-solid fa-basket-shopping text-slate-200"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-400">냉장고가 텅 비었어요.<br>아래 + 버튼으로 재료를 추가해 보세요!</p>
+                    </div>`;
+                document.getElementById('welcomeText').innerText = "냉장고가 텅 비었어요";
+            } else {
+                const nearestItem = fridgeData[0];
+                const dDay = getDaysLeft(nearestItem.expiry);
+                if(dDay <= 3) {
+                    document.getElementById('welcomeText').innerText = `😱 ${nearestItem.name} 먹을 시간!`;
+                } else {
+                    document.getElementById('welcomeText').innerText = "오늘 저녁은 뭐 먹지?";
+                }
+            }
+
+            fridgeData.forEach(item => {
+                const daysLeft = getDaysLeft(item.expiry);
+                let badgeStyle = "bg-slate-100 text-slate-500 font-medium";
+                let cardStyle = "border-slate-100 bg-white";
+                let iconColor = "text-slate-400";
+
+                if (daysLeft <= 0) {
+                    badgeStyle = "bg-rose-500 text-white font-bold animate-pulse";
+                    cardStyle = "border-rose-100 bg-rose-50/30";
+                    iconColor = "text-rose-500";
+                    urgentCount++;
+                } else if (daysLeft <= 3) {
+                    badgeStyle = "bg-brand-500 text-white font-bold";
+                    cardStyle = "border-brand-100 bg-brand-50/20";
+                    iconColor = "text-brand-500";
+                    urgentCount++;
+                } else if (daysLeft <= 7) {
+                    badgeStyle = "bg-yellow-400 text-slate-800 font-bold";
+                    iconColor = "text-yellow-500";
+                }
+
+                const dDayText = daysLeft === 0 ? "오늘까지" : (daysLeft < 0 ? `지남 (${Math.abs(daysLeft)}일)` : `D-${daysLeft}`);
+
+                container.innerHTML += `
+                    <div class="flex items-center gap-4.5 p-4 border rounded-2xl transition-all hover:shadow-sm ${cardStyle}">
+                        <div class="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-sm ${iconColor} border border-slate-100 shrink-0">
+                            <i class="fa-solid fa-box-archive"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="font-bold text-slate-800 text-sm truncate">${item.name}</h4>
+                            <p class="text-[11px] text-slate-400 mt-1 font-medium">유통기한: ${item.expiry}</p>
+                        </div>
+                        <div class="flex flex-col items-end gap-1.5 shrink-0">
+                            <span class="text-[10px] px-2.5 py-1 rounded-md ${badgeStyle}">${dDayText}</span>
+                            <button onclick="deleteItem(${item.id})" class="text-slate-300 hover:text-rose-500 text-xs p-1 transition"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('urgentCount').innerText = urgentCount;
+            document.getElementById('totalCount').innerText = fridgeData.length;
+        }
+
+        // --- 3. 진짜 AI 셰프 연동 로직 (Gemini API) ---
+        async function fetchWithRetry(url, options, retries = 5) {
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) throw new Error(`API 에러: ${response.status}`);
+                    return await response.json();
+                } catch (e) {
+                    if (i === retries - 1) throw e;
+                    await new Promise(res => setTimeout(res, delays[i]));
+                }
+            }
+        }
+
+        async function generateRecipeFromAI() {
+            const resultBox = document.getElementById('recipeResult');
+            
+            if(fridgeData.length === 0) {
+                resultBox.innerHTML = `
+                    <div class="p-4 bg-brand-50 text-brand-600 text-sm rounded-xl border border-brand-100 text-center font-medium mt-6">
+                        🚨 냉장고에 재료가 없어요!<br>재료를 등록해야 AI가 레시피를 만들 수 있습니다.
+                    </div>`;
+                resultBox.classList.remove('hidden');
+                return;
+            }
+
+            // 로딩 UI 표시
+            resultBox.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-10 bg-white rounded-2xl border border-slate-100 shadow-sm mt-6">
+                    <div class="relative w-14 h-14 mb-4">
+                        <div class="absolute inset-0 bg-brand-500 rounded-full animate-ping opacity-20"></div>
+                        <div class="absolute inset-2 bg-brand-500 rounded-full flex items-center justify-center text-white text-lg shadow-lg">
+                            <i class="fa-solid fa-fire-burner animate-bounce"></i>
+                        </div>
+                    </div>
+                    <p class="text-sm text-slate-600 font-bold">AI 셰프가 냉장고를 분석 중입니다...</p>
+                    <p class="text-xs text-slate-400 mt-1">약 3~5초 정도 소요됩니다.</p>
+                </div>
+            `;
+            resultBox.classList.remove('hidden');
+            
+            const ingredients = fridgeData.map(i => i.name).join(", ");
+            const primaryIngredient = fridgeData[0].name;
+
+            try {
+                // 고쳐진 부분: 발급받은 실제 API 키 문자열을 이곳에 대입해 주어야 정상 작동해!
+                const apiKey = "AIzaSyDVPrE83ssfgnTv0oFh0JRdr54Kd9Qlk9c"; 
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+                const schema = {
+                    type: "OBJECT",
+                    properties: {
+                        recipeName: { type: "STRING" },
+                        prepTime: { type: "STRING" },
+                        description: { type: "STRING" },
+                        ingredientsUsed: { type: "ARRAY", items: { type: "STRING" } },
+                        steps: { type: "ARRAY", items: { type: "STRING" } }
+                    },
+                    required: ["recipeName", "prepTime", "description", "ingredientsUsed", "steps"]
+                };
+
+                const payload = {
+                    contents: [{
+                        parts: [{ text: `내 냉장고에 있는 재료: [${ingredients}]. 특히 '${primaryIngredient}'의 유통기한이 가장 임박했어. 이 재료들을 최대한 활용해서 자취생이 쉽고 빠르게 만들 수 있는 1인분 요리 레시피 1개를 추천해줘.` }]
+                    }],
+                    systemInstruction: {
+                        parts: [{ text: "너는 자취생을 위한 센스있고 친절한 수석 AI 셰프야. 거창한 요리보다는 냉장고 파먹기에 최적화된 현실적인 레시피를 한국어로 제안해. 반드시 요청한 JSON 스키마 형식에 맞춰 응답해." }]
+                    },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: schema
+                    }
+                };
+
+                const data = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const aiResponseText = data.candidates[0].content.parts[0].text;
+                const recipeData = JSON.parse(aiResponseText);
+
+                let stepsHtml = '';
+                recipeData.steps.forEach((step, index) => {
+                    stepsHtml += `<p class="flex gap-2.5 items-start"><span class="text-brand-500 font-extrabold text-sm mt-0.5">${index + 1}</span> <span class="leading-relaxed text-slate-600">${step}</span></p>`;
+                });
+
+                resultBox.innerHTML = `
+                    <div class="bg-white border-2 border-brand-100 rounded-2xl p-6 space-y-4 shadow-md animate-fade-in relative overflow-hidden mt-6">
+                        <div class="absolute top-0 left-0 w-1.5 h-full bg-brand-500"></div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] bg-brand-100 text-brand-600 font-bold px-2 py-1 rounded uppercase tracking-wider">AI 추천 완성!</span>
+                            <span class="text-xs text-slate-500 font-bold bg-slate-100 px-2 py-1 rounded"><i class="fa-regular fa-clock text-brand-500"></i> ${recipeData.prepTime}</span>
+                        </div>
+                        <h4 class="text-xl font-bold text-slate-800 leading-tight">✨ ${recipeData.recipeName}</h4>
+                        <p class="text-xs text-slate-600 leading-relaxed bg-brand-50 p-3 rounded-xl border border-brand-100/50">
+                            <strong>👨‍🍳 셰프의 코멘트:</strong> ${recipeData.description}<br><br>
+                            <strong>🥕 활용된 재료:</strong> ${recipeData.ingredientsUsed.join(', ')}
+                        </p>
+                        <div class="text-[13px] space-y-3 text-slate-700 pt-3 border-t border-slate-100">
+                            <p class="font-bold text-slate-800 text-sm mb-3 flex items-center gap-1.5"><i class="fa-solid fa-fire text-brand-500"></i> 이렇게 만드세요!</p>
+                            ${stepsHtml}
+                        </div>
+                    </div>
+                `;
+
+            } catch (error) {
+                resultBox.innerHTML = `
+                    <div class="p-4 bg-rose-50 text-rose-600 text-sm rounded-xl border border-rose-200 text-center font-medium mt-6">
+                        🚨 AI 셰프와 연결 중 문제가 발생했습니다.<br>잠시 후 다시 시도해 주세요.
+                    </div>`;
+            }
+        }
+
+        // --- 4. 알림 모듈 ---
+        function showNotification(message) {
+            const noti = document.getElementById('pushNotification');
+            document.getElementById('notificationText').innerText = message;
+            noti.classList.remove('opacity-0', 'pointer-events-none', '-translate-y-10');
+            setTimeout(() => { closeNotification(); }, 4000);
+        }
+
+        function closeNotification() {
+            const noti = document.getElementById('pushNotification');
+            noti.classList.add('opacity-0', 'pointer-events-none', '-translate-y-10');
+        }
+
+        function triggerNotificationSim() {
+            if(fridgeData.length > 0) {
+                showNotification(`⚠️ [${fridgeData[0].name}]의 유통기한을 확인해주세요!`);
+            } else {
+                showNotification(`📢 하단 + 버튼을 눌러 첫 식재료를 등록해 보세요.`);
+            }
+        }
+    </script>
+</body>
+</html>
